@@ -10,6 +10,12 @@ describe("챗봇 지시문", () => {
     expect(text).toContain("정확한 확인이 필요합니다");
   });
 
+  it("추천할 때 매장 이름을 밝히고 내부 사정은 말하지 않는 규칙이 들어 있다", () => {
+    const text = buildInstructions("테스트 문서");
+    expect(text).toContain("반드시 취급 매장 이름");
+    expect(text).toContain("준비 중");
+  });
+
   it("실제 매장 정보 문서 내용이 지시문에 들어간다", async () => {
     const storeInfo = await loadStoreInfo();
     const text = buildInstructions(storeInfo);
