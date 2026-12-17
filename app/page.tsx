@@ -15,10 +15,24 @@ const QUICK_QUESTIONS = [
 // 대화는 이 창을 열어 둔 동안만 기억하고, 어디에도 저장하지 않는다.
 export default function ChatPage() {
   const [input, setInput] = useState("");
-  const { messages, sendMessage, status } = useChat();
+  // 시간 초과·연결 끊김처럼 "오류"가 아닌 "중단"으로 끝난 답변도 안내하기 위한 표시
+  const [stopped, setStopped] = useState(false);
+  const { messages, sendMessage, status } = useChat({
+    onFinish: ({ isAbort, isDisconnect, isError }) => {
+      if (isAbort || isDisconnect || isError) setStopped(true);
+    },
+  });
   const bottomRef = useRef<HTMLDivElement>(null);
 
   const isBusy = status === "submitted" || status === "streaming";
+  // 마지막 질문에 답 글자가 하나도 오지 않았는지 (시간 초과 등으로 중단된 경우)
+  const last = messages.at(-1);
+  const noAnswer =
+    last !== undefined &&
+    (last.role === "user" ||
+      !last.parts.some((p) => p.type === "text" && p.text.trim() !== ""));
+  const showErrorNotice =
+    status === "error" || (!isBusy && (stopped || noAnswer));
 
   // 새 글자가 나올 때마다 대화 맨 아래로 스크롤한다.
   useEffect(() => {
@@ -28,6 +42,7 @@ export default function ChatPage() {
   function send(text: string) {
     const trimmed = text.trim();
     if (!trimmed || isBusy) return;
+    setStopped(false);
     sendMessage({ text: trimmed });
     setInput("");
   }
@@ -68,13 +83,18 @@ export default function ChatPage() {
           </div>
         )}
 
-        {messages.map((message) => (
-          <Bubble key={message.id} role={message.role}>
-            {message.parts
-              .map((part) => (part.type === "text" ? part.text : ""))
-              .join("")}
-          </Bubble>
-        ))}
+        {messages.map((message) => {
+          const text = message.parts
+            .map((part) => (part.type === "text" ? part.text : ""))
+            .join("");
+          // 중단돼서 글자가 없는 답변은 빈 말풍선으로 보이지 않게 한다.
+          if (text.trim() === "") return null;
+          return (
+            <Bubble key={message.id} role={message.role}>
+              {text}
+            </Bubble>
+          );
+        })}
 
         {status === "submitted" && (
           <Bubble role="assistant">
@@ -83,7 +103,7 @@ export default function ChatPage() {
         )}
 
         {/* AI 서비스가 멈추거나 응답이 없을 때 보여 주는 안내 */}
-        {status === "error" && (
+        {showErrorNotice && (
           <Bubble role="assistant">
             <span role="alert">
               잠시 후 다시 시도해 주세요. 급하시면{" "}
@@ -109,6 +129,7 @@ export default function ChatPage() {
         <input
           className="min-w-0 flex-1 rounded-full border border-zinc-300 px-4 py-2 text-base outline-none focus:border-zinc-500"
           value={input}
+          maxLength={500}
           placeholder="궁금한 점을 입력하세요"
           onChange={(e) => setInput(e.currentTarget.value)}
         />
