@@ -47,7 +47,7 @@
 
 - **1번**: CLAUDE.md 규칙대로 사장님께 매장 정보를 하나씩 묻고 `data/store-info.md`에 채운다 → `npm install ai @ai-sdk/openai @ai-sdk/react` → `npm install -D vitest` → `package.json`에 `"test": "vitest run"` 추가.
 - **2번**: `lib/chatbot-rules.ts`에 지시문을 만드는 함수 작성 — `data/store-info.md`를 서버에서 읽어 규칙과 합친다. 규칙: 문서 내용만 사용, 숫자는 그대로, 일반 답변 3문장 이내, 추천은 최대 3개+이유 각 1문장(3문장 규칙의 예외), 조건이 부족하거나 여러 매장에 걸치면 1개만 되묻기, 근거 없으면 "정확한 확인이 필요합니다"+대표번호+영업시간, 진행 상황·할인 협의·불만은 대표번호로 안내, 매장과 무관한 질문은 1문장 거절, 개인정보 묻지 않기. 이후 점검에서 더한 규칙: 추천할 때 첫 문장에 매장 이름 밝히기, 예산이 없을 때는 매장 안내보다 되묻기 먼저, 가능 여부 질문은 되묻지 않고 바로 답하기, 영업시간에 연중무휴 함께 말하기, "정리 중"·"준비 중" 같은 내부 사정 말하지 않기. `lib/chatbot-rules.test.ts`에 가벼운 테스트.
-- **3번**: `app/api/chat/route.ts`에 Route Handler 작성 — 화면에서 온 대화 목록을 받아 지시문과 함께 OpenAI에 보내고 글자 단위로 돌려준다. 모델은 빠르고 저렴한 것으로, 이름은 `.env`의 `OPENAI_MODEL`로 바꿀 수 있게 한다. 구현 전에 `node_modules/next/dist/docs/`에서 Route Handler 문서를 확인한다. 보호 장치(PRD 7): OpenAI 대화 저장 끄기(`store: false`), 질문 500자 제한, 1분 10회 요청 제한(`lib/chat-input.ts`), 첫 글자 15초·전체 60초가 지나면 중단.
+- **3번**: `app/api/chat/route.ts`에 Route Handler 작성 — 화면에서 온 대화 목록을 받아 지시문과 함께 OpenAI에 보내고 글자 단위로 돌려준다. 모델은 빠르고 저렴한 것으로, 이름은 `.env`의 `OPENAI_MODEL`로 바꿀 수 있게 한다. 구현 전에 `node_modules/next/dist/docs/`에서 Route Handler 문서를 확인한다. 보호 장치(PRD 7): OpenAI 대화 저장 끄기(`store: false`), 질문 500자 제한, 1분 10회 요청 제한, 이전 답변 1,000자 자르기, 요청 전체 8,000자 제한(`lib/chat-input.ts`), 첫 글자 15초·전체 60초가 지나면 중단.
 - **4번**: `app/page.tsx`를 채팅 화면으로 교체하고 `useChat`으로 대화를 관리한다. 휴대폰 폭에 맞추고, 컴퓨터에서는 가운데 좁은 칸으로 보이게 한다. `app/layout.tsx`의 제목·언어(ko)를 고친다.
 - **5번**: 대화가 비어 있을 때만 버튼을 보여 준다.
 - **6번**: `useChat`의 오류 상태를 받아 안내 문구를 보여 준다.
