@@ -61,7 +61,13 @@ export default function ChatPage() {
       </header>
 
       {/* 가운데: 대화 말풍선 */}
-      <main className="flex-1 space-y-3 overflow-y-auto bg-zinc-50 px-4 py-4">
+      {/* role="log"·aria-live: 화면 읽기 기능이 새 답변을 소리 내어 읽어 준다 */}
+      <main
+        role="log"
+        aria-live="polite"
+        aria-label="상담 대화"
+        className="flex-1 space-y-3 overflow-y-auto bg-zinc-50 px-4 py-4"
+      >
         <Bubble role="assistant">
           안녕하세요, 아진디자인입니다. 영업시간, 위치, 제품 추천 등 궁금한 점을
           편하게 물어보세요.
@@ -91,7 +97,8 @@ export default function ChatPage() {
           if (text.trim() === "") return null;
           return (
             <Bubble key={message.id} role={message.role}>
-              {text}
+              {/* 챗봇 답변 속 전화번호는 눌러서 바로 걸 수 있게 한다. (소비자가 쓴 글은 그대로 둔다) */}
+              {message.role === "assistant" ? linkPhoneNumbers(text) : text}
             </Bubble>
           );
         })}
@@ -120,13 +127,15 @@ export default function ChatPage() {
 
       {/* 맨 아래: 질문 입력칸과 보내기 버튼 */}
       <form
-        className="flex gap-2 border-t border-zinc-200 bg-white px-3 py-3"
+        // 아이폰 아래 막대에 입력칸이 가리지 않도록 그 높이만큼 아래 여백을 더한다.
+        className="flex gap-2 border-t border-zinc-200 bg-white px-3 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
         onSubmit={(e) => {
           e.preventDefault();
           send(input);
         }}
       >
         <input
+          aria-label="질문 입력"
           className="min-w-0 flex-1 rounded-full border border-zinc-300 px-4 py-2 text-base outline-none focus:border-zinc-500"
           value={input}
           maxLength={500}
@@ -142,6 +151,26 @@ export default function ChatPage() {
         </button>
       </form>
     </div>
+  );
+}
+
+// 글 속의 전화번호(예: 1600-0537, 043-123-4567)를 눌러서 전화 거는 링크로 바꾼다.
+const PHONE_PATTERN = /(\d{2,4}-\d{3,4}-\d{4}|1\d{3}-\d{4})/g;
+
+function linkPhoneNumbers(text: string): React.ReactNode[] {
+  return text.split(PHONE_PATTERN).map((piece, i) =>
+    // split에 괄호 묶음을 쓰면 홀수 번째 조각이 전화번호다.
+    i % 2 === 1 ? (
+      <a
+        key={i}
+        href={`tel:${piece.replace(/-/g, "")}`}
+        className="font-semibold text-blue-700 underline"
+      >
+        📞 {piece}
+      </a>
+    ) : (
+      piece
+    ),
   );
 }
 

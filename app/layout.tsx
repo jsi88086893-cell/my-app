@@ -18,9 +18,11 @@ export const metadata: Metadata = {
 };
 
 // 휴대폰 화면 폭에 맞춰 보이도록 설정한다.
+// viewportFit "cover": 아이폰 아래 막대 영역까지 화면을 쓰고, 입력칸은 page.tsx에서 그만큼 띄운다.
 export const viewport = {
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
