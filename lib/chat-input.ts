@@ -3,6 +3,8 @@ import type { UIMessage } from "ai";
 // 공개 주소라서 요금이 과하게 나오지 않도록 거는 제한값
 export const LIMITS = {
   maxQuestionLength: 500, // 질문 1개 최대 글자 수
+  maxAssistantLength: 1_000, // 화면이 보내온 챗봇 답변 1개 최대 글자 수 (넘으면 잘라 냄)
+  maxTotalChars: 8_000, // 요청 1개에 담긴 대화 전체 글자 수 (넘으면 오래된 대화부터 뺌)
   maxMessages: 20, // AI에 보내는 최근 대화 개수 (나머지 앞부분은 잘라 냄)
   maxOutputTokens: 600, // 답변 1개 최대 길이
   requestsPerMinute: 10, // 한 사람(IP)당 1분에 보낼 수 있는 질문 수
@@ -38,15 +40,26 @@ export function sanitizeMessages(input: unknown): UIMessage[] | null {
       return null;
     }
 
+    // 챗봇 답변은 화면(또는 공격자)이 보내온 값이라 믿지 않고 길이를 자른다.
+    // 실제 답변은 보통 300자 안팎이라 1,000자면 정상 대화에는 영향이 없다.
     cleaned.push({
       id: typeof id === "string" ? id : crypto.randomUUID(),
       role,
-      parts: [{ type: "text", text: text.slice(0, 4_000) }],
+      parts: [{ type: "text", text: text.slice(0, LIMITS.maxAssistantLength) }],
     });
   }
 
   // 마지막은 반드시 소비자의 질문이어야 한다.
   if (cleaned.at(-1)?.role !== "user") return null;
+
+  // 요청 전체 글자 수가 상한을 넘으면 오래된 대화부터 빼서 AI 요금이 부풀지 않게 한다.
+  // (마지막 질문은 500자 이하라 항상 남는다)
+  const lengthOf = (m: UIMessage) =>
+    m.parts.reduce((sum, p) => sum + (p.type === "text" ? p.text.length : 0), 0);
+  let total = cleaned.reduce((sum, m) => sum + lengthOf(m), 0);
+  while (total > LIMITS.maxTotalChars && cleaned.length > 1) {
+    total -= lengthOf(cleaned.shift()!);
+  }
   return cleaned;
 }
 
